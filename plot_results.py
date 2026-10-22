@@ -12,14 +12,15 @@ def plot_accuracy(results, filename="branch_accuracy.png"):
     ]
 
     fig, ax = plt.subplots(figsize=(10, 6))
+    fig.subplots_adjust(top=0.85)
 
     bars = ax.bar(workloads, accuracies)
 
-    ax.set_title("Two-Bit Branch Predictor Accuracy by Workload")
+    ax.set_title("Branch Predictor Accuracy by Workload")
     ax.set_xlabel("Workload")
     ax.set_ylabel("Prediction Accuracy (%)")
 
-    ax.set_ylim(0, 100)
+    ax.set_ylim(0, 110)
 
     ax.bar_label(
         bars,

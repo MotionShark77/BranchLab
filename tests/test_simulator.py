@@ -1,3 +1,4 @@
+from perceptron import PerceptronPredictor
 from predictors import TwoBitPredictor
 from simulator import simulate
 
@@ -27,3 +28,14 @@ def test_always_not_taken():
     assert results["correct"] == 4
     assert results["mispredictions"] == 0
     assert results["accuracy"] == 100.0
+
+def test_simulator_supports_perceptron():
+    predictor = PerceptronPredictor(history_length=4)
+
+    results = simulate(predictor, [1, 0, 1, 0])
+
+    assert results["total"] == 4
+    assert results["correct"] + results["mispredictions"] == 4
+
+    for result in results["results"]:
+        assert result["state"] is None

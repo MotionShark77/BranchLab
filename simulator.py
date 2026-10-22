@@ -12,11 +12,14 @@ def simulate(predictor, trace):
 
         total += 1
 
+        # Capture the predictor's state only if it has one.
+        state = getattr(predictor, "state", None)
+
         results.append({
             "prediction": prediction,
             "actual": actual,
             "correct": was_correct,
-            "state": predictor.state
+            "state": state
         })
 
         predictor.update(actual)

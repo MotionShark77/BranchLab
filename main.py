@@ -1,4 +1,5 @@
 from predictors import TwoBitPredictor
+from perceptron import PerceptronPredictor
 
 from workloads import (
     always_taken,
@@ -10,23 +11,43 @@ from workloads import (
 
 from benchmark import benchmark_predictor, print_results
 from plot_results import plot_accuracy
+from comparison import plot_comparison
 
 
 workloads = {
-    "Always Taken": always_taken(20),
-    "Always Not Taken": always_not_taken(20),
-    "Alternating": alternating(20),
-    "Loop-like": loop_like(4, 5),
-    "Random": random_workload(20),
+    "Always Taken": always_taken(1000),
+    "Always Not Taken": always_not_taken(1000),
+    "Alternating": alternating(1000),
+    "Loop-like": loop_like(4, 250),
+    "Random": random_workload(1000),
 }
 
-results = benchmark_predictor(
-    TwoBitPredictor,
-    workloads
-)
+predictors = {
+    "Two-Bit Counter": TwoBitPredictor,
+    "Perceptron": PerceptronPredictor,
+}
 
-print_results(results)
+all_results = {}
 
-filename = plot_accuracy(results)
+for name, predictor_factory in predictors.items():
+    results = benchmark_predictor(
+        predictor_factory,
+        workloads
+    )
 
-print(f"\nAccuracy graph saved to: {filename}")
+    all_results[name] = results
+
+    print(f"\n{'=' * 75}")
+    print(name)
+    print("=" * 75)
+
+    print_results(results)
+
+for name, results in all_results.items():
+    filename = name.lower().replace(" ", "_") + "_accuracy.png"
+    plot_accuracy(results, filename)
+    print(f"Graph saved: {filename}")
+
+comparison_file = plot_comparison(all_results)
+
+print(f"\nComparison graph saved: {comparison_file}")
