@@ -1,3 +1,11 @@
+from pipeline_report import (
+    generate_pipeline_report,
+    print_pipeline_report,
+)
+from experiment import (
+    compare_random_experiments,
+    print_experiment_results,
+)
 from predictors import TwoBitPredictor
 from perceptron import PerceptronPredictor
 
@@ -51,3 +59,19 @@ for name, results in all_results.items():
 comparison_file = plot_comparison(all_results)
 
 print(f"\nComparison graph saved: {comparison_file}")
+
+experiment_results = compare_random_experiments(
+    seeds=range(1, 21),
+    trace_length=10000,
+)
+
+print_experiment_results(experiment_results)
+
+pipeline_report = generate_pipeline_report(
+    all_results,
+    instructions_per_branch=10,
+    base_cpi=1.0,
+    misprediction_penalty=3,
+)
+
+print_pipeline_report(pipeline_report)
