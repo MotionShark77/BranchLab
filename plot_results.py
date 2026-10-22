@@ -15,7 +15,7 @@ def plot_accuracy(results, filename="branch_accuracy.png"):
 
     bars = ax.bar(workloads, accuracies)
 
-    ax.set_title("Two-Bit Branch Predictor Accuracy")
+    ax.set_title("Two-Bit Branch Predictor Accuracy by Workload")
     ax.set_xlabel("Workload")
     ax.set_ylabel("Prediction Accuracy (%)")
 
