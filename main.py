@@ -9,6 +9,7 @@ from workloads import (
 )
 
 from benchmark import benchmark_predictor, print_results
+from plot_results import plot_accuracy
 
 
 workloads = {
@@ -19,6 +20,13 @@ workloads = {
     "Random": random_workload(20),
 }
 
-results = benchmark_predictor(TwoBitPredictor, workloads)
+results = benchmark_predictor(
+    TwoBitPredictor,
+    workloads
+)
 
 print_results(results)
+
+filename = plot_accuracy(results)
+
+print(f"\nAccuracy graph saved to: {filename}")
