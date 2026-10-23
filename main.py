@@ -20,6 +20,7 @@ from workloads import (
 from benchmark import benchmark_predictor, print_results
 from plot_results import plot_accuracy
 from comparison import plot_comparison
+from adaptive_predictor import AdaptivePredictor
 
 
 workloads = {
@@ -33,8 +34,8 @@ workloads = {
 predictors = {
     "Two-Bit Counter": TwoBitPredictor,
     "Perceptron": PerceptronPredictor,
+    "Adaptive Predictor": AdaptivePredictor,
 }
-
 all_results = {}
 
 for name, predictor_factory in predictors.items():
