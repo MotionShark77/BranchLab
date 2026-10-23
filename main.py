@@ -35,6 +35,11 @@ predictors = {
     "Two-Bit Counter": TwoBitPredictor,
     "Perceptron": PerceptronPredictor,
     "Adaptive Predictor": AdaptivePredictor,
+    "Hysteresis Predictor": lambda: HysteresisPredictor(
+        window_size=16,
+        switch_margin=0.15,
+        minimum_samples=4,
+    ),
 }
 all_results = {}
 
