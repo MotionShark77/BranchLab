@@ -2,6 +2,7 @@ from predictors import TwoBitPredictor
 from perceptron import PerceptronPredictor
 from adaptive_predictor import AdaptivePredictor
 from hysteresis_predictor import HysteresisPredictor
+from meta_perceptron_predictor import MetaPerceptronPredictor
 
 def create_phases(phase_length=200):
     if phase_length < 8:
@@ -80,10 +81,15 @@ def main():
             window_size=16,
             switch_margin=0.05,
             minimum_samples=4,
-        ),
+         ),
+        "Meta-Perceptron": lambda: MetaPerceptronPredictor(
+            window_size=16,
+            minimum_samples=8,
+            learning_rate=0.1,
+         ),
     }
 
-    print("\nFOUR-PREDICTOR TRANSITION COMPARISON")
+    print("\nFIVE-PREDICTOR TRANSITION COMPARISON")
     print("=" * 112)
 
     print(
