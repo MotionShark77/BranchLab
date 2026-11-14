@@ -1,10 +1,44 @@
+# Python virtual environments
 .venv/
+venv/
+env/
+
+# Python cache files
 __pycache__/
 *.py[cod]
-.pytest_cache/
-.DS_Store
-.env
+*$py.class
 
-# BranchLab hardware experiment artifacts
+# Pytest
+.pytest_cache/
+
+# Coverage
+.coverage
+htmlcov/
+
+# Python tooling
+.ruff_cache/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# IDE and editor files
+.vscode/
+.idea/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Build artifacts and archives
+build/
+dist/
+*.egg-info/
+*.zip
+.backup_phase6a/
+
+# Hardware experiment output (transient outputs)
 hardware/results.json
-*.ino.bak
+hardware/results_phase6a.json

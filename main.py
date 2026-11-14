@@ -1,83 +1,78 @@
-from pipeline_report import (
-    generate_pipeline_report,
-    print_pipeline_report,
+"""BranchLab software simulation.
+
+Runs the 2-bit saturating-counter predictor over the project workloads and
+prints every branch (state, prediction, outcome), then compares both
+predictors using the benchmark engine.
+
+Run from the project root:
+
+    python main.py
+"""
+
+from backend.benchmark import export_csv, print_results, run_benchmarks
+from backend.simulator import BranchSimulator
+from backend.workloads import (
+    alternating_workload,
+    loop_workload,
+    mostly_not_taken_workload,
+    nested_loop_workload,
 )
-from experiment import (
-    compare_random_experiments,
-    print_experiment_results,
-)
-from predictors import TwoBitPredictor
-from perceptron import PerceptronPredictor
 
-from workloads import (
-    always_taken,
-    always_not_taken,
-    alternating,
-    loop_like,
-    random_workload,
-)
-
-from benchmark import benchmark_predictor, print_results
-from plot_results import plot_accuracy
-from comparison import plot_comparison
-from adaptive_predictor import AdaptivePredictor
-
-
-workloads = {
-    "Always Taken": always_taken(1000),
-    "Always Not Taken": always_not_taken(1000),
-    "Alternating": alternating(1000),
-    "Loop-like": loop_like(4, 250),
-    "Random": random_workload(1000),
+WORKLOADS = {
+    "Loop": loop_workload(),
+    "Alternating": alternating_workload(),
+    "Mostly Not Taken": mostly_not_taken_workload(),
+    "Nested Loop": nested_loop_workload(),
 }
 
-predictors = {
-    "Two-Bit Counter": TwoBitPredictor,
-    "Perceptron": PerceptronPredictor,
-    "Adaptive Predictor": AdaptivePredictor,
-    "Hysteresis Predictor": lambda: HysteresisPredictor(
-        window_size=16,
-        switch_margin=0.15,
-        minimum_samples=4,
-    ),
-}
-all_results = {}
 
-for name, predictor_factory in predictors.items():
-    results = benchmark_predictor(
-        predictor_factory,
-        workloads
+def label(value):
+    return "T" if value == 1 else "N"
+
+
+def print_simulation(name, trace):
+    simulator = BranchSimulator()
+    results = simulator.run(trace)
+
+    print(f"\n{name}")
+    print("-" * 62)
+    print(
+        f"{'#':>3}  {'Before':<7}{'Predict':<9}{'Actual':<8}"
+        f"{'Result':<9}{'After':<7}{'Penalty':>7}"
     )
 
-    all_results[name] = results
+    for record in results["history"]:
+        print(
+            f"{record['branch_number']:>3}  "
+            f"{record['state_before']:<7}"
+            f"{label(record['prediction']):<9}"
+            f"{label(record['actual_outcome']):<8}"
+            f"{'hit' if record['correct'] else 'MISS':<9}"
+            f"{record['state_after']:<7}"
+            f"{record['penalty_cycles']:>7}"
+        )
 
-    print(f"\n{'=' * 75}")
-    print(name)
-    print("=" * 75)
+    print(
+        f"Accuracy {results['accuracy']:.2f}%  |  "
+        f"Mispredictions {results['mispredictions']}/"
+        f"{results['total_branches']}  |  "
+        f"Estimated penalty {results['estimated_penalty_cycles']} cycles"
+    )
 
+
+def main():
+    print("BRANCHLAB: 2-BIT PREDICTOR SIMULATION  (T = taken, N = not taken)")
+    print("=" * 62)
+
+    for name, trace in WORKLOADS.items():
+        print_simulation(name, trace)
+
+    results = run_benchmarks()
     print_results(results)
 
-for name, results in all_results.items():
-    filename = name.lower().replace(" ", "_") + "_accuracy.png"
-    plot_accuracy(results, filename)
-    print(f"Graph saved: {filename}")
+    output_path = export_csv(results)
+    print(f"\nCSV exported to: {output_path}")
 
-comparison_file = plot_comparison(all_results)
 
-print(f"\nComparison graph saved: {comparison_file}")
-
-experiment_results = compare_random_experiments(
-    seeds=range(1, 21),
-    trace_length=10000,
-)
-
-print_experiment_results(experiment_results)
-
-pipeline_report = generate_pipeline_report(
-    all_results,
-    instructions_per_branch=10,
-    base_cpi=1.0,
-    misprediction_penalty=3,
-)
-
-print_pipeline_report(pipeline_report)
+if __name__ == "__main__":
+    main()
