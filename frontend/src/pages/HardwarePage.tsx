@@ -19,6 +19,8 @@ export const HardwarePage: React.FC = () => {
     connectHardware,
     disconnect,
     error,
+    latestStep,
+    latestFsmBits,
   } = useBackend();
 
   const [selectedPort, setSelectedPort] = useState<string>('');
@@ -27,6 +29,18 @@ export const HardwarePage: React.FC = () => {
 
   const isHardware = status?.mode === 'hardware';
   const isSimulated = status?.mode === 'simulation';
+
+  // Live experiment telemetry from backend WebSocket
+  const hasLivePredictions = latestStep !== null && latestStep.predictions !== undefined;
+  const predictions = latestStep?.predictions;
+
+  // Provenance resolution for FSM and LED indicators
+  const effectiveFsmIsHardware = latestStep
+    ? !latestStep.is_simulated
+    : status?.mode === 'hardware';
+  const effectiveFsmMode = latestStep
+    ? (latestStep.is_simulated ? 'simulation' : 'hardware')
+    : (status?.mode || 'disconnected');
 
   const handleConnect = async () => {
     if (!selectedPort) return;
@@ -139,12 +153,24 @@ export const HardwarePage: React.FC = () => {
           <div className="p-3.5 rounded-lg bg-surface-elevated/70 border border-border-subtle text-xs space-y-1.5 font-mono">
             <div className="flex items-center justify-between text-slate-400">
               <span>Status:</span>
-              <span className="font-semibold text-slate-200 uppercase">{status?.mode}</span>
+              <span className="font-semibold text-slate-200 uppercase">{status?.mode || 'disconnected'}</span>
             </div>
             <div className="flex items-center justify-between text-slate-400">
               <span>Mode:</span>
-              <span className={status?.is_simulated ? 'text-amber-400' : 'text-emerald-400'}>
-                {status?.is_simulated ? 'Software Simulation' : 'Physical Hardware'}
+              <span
+                className={
+                  status?.mode === 'hardware'
+                    ? 'text-emerald-400 font-semibold'
+                    : status?.mode === 'simulation'
+                    ? 'text-amber-400 font-semibold'
+                    : 'text-slate-400'
+                }
+              >
+                {status?.mode === 'hardware'
+                  ? 'Hardware'
+                  : status?.mode === 'simulation'
+                  ? 'Simulation'
+                  : 'Disconnected'}
               </span>
             </div>
             <div className="flex items-center justify-between text-slate-400">
@@ -161,15 +187,49 @@ export const HardwarePage: React.FC = () => {
         subtitle="Physical Pin Allocation: D8 (Perceptron) | D9 (Adaptive) | D10 (Hysteresis) | D11 (Meta-Perceptron) | D12 (Physical FSM)"
       >
         <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-          <LedIndicator pin="D8" name="Perceptron" isOn={false} colorHex="#38BDF8" />
-          <LedIndicator pin="D9" name="Adaptive" isOn={false} colorHex="#F59E0B" />
-          <LedIndicator pin="D10" name="Hysteresis" isOn={false} colorHex="#10B981" />
-          <LedIndicator pin="D11" name="Meta-Perc" isOn={false} colorHex="#E879F9" />
-          <LedIndicator pin="D12" name="Three-Bit FSM" isOn={false} colorHex="#818CF8" isHardware={status?.mode === 'hardware'} />
+          <LedIndicator
+            pin="D8"
+            name="Perceptron"
+            isOn={hasLivePredictions && predictions?.perceptron === 1}
+            colorHex="#38BDF8"
+            isHardware={false}
+          />
+          <LedIndicator
+            pin="D9"
+            name="Adaptive"
+            isOn={hasLivePredictions && predictions?.adaptive === 1}
+            colorHex="#F59E0B"
+            isHardware={false}
+          />
+          <LedIndicator
+            pin="D10"
+            name="Hysteresis"
+            isOn={hasLivePredictions && predictions?.hysteresis === 1}
+            colorHex="#10B981"
+            isHardware={false}
+          />
+          <LedIndicator
+            pin="D11"
+            name="Meta-Perc"
+            isOn={hasLivePredictions && predictions?.meta_perceptron === 1}
+            colorHex="#E879F9"
+            isHardware={false}
+          />
+          <LedIndicator
+            pin="D12"
+            name="Physical FSM"
+            isOn={hasLivePredictions && predictions?.fsm === 1}
+            colorHex="#818CF8"
+            isHardware={effectiveFsmIsHardware}
+          />
         </div>
         <div className="mt-3 pt-2.5 border-t border-border-subtle flex flex-col sm:flex-row items-center justify-between text-[10px] font-mono text-slate-400 gap-1">
           <span className="text-slate-300 font-medium">LOGIC: LED ON = TAKEN (1) | LED OFF = NOT TAKEN (0)</span>
-          <span className="text-slate-500">D8–D11 Software via Serial LEDS | D12 Driven by Physical t2</span>
+          <span className="text-slate-500">
+            {hasLivePredictions
+              ? `Live Telemetry: Branch #${(latestStep?.index ?? 0) + 1} of ${latestStep?.total ?? 0} (Actual Outcome: ${latestStep?.actual === 1 ? 'TAKEN' : 'NOT TAKEN'})`
+              : 'Standby: No live experiment running. Run a workload in the Runner to observe live LED telemetry.'}
+          </span>
         </div>
       </Card>
 
@@ -212,7 +272,11 @@ export const HardwarePage: React.FC = () => {
 
         {/* FSM State Node Visualizer */}
         <div className="space-y-4">
-          <FsmStateNode currentBits="100" isHardware={status?.mode === 'hardware'} />
+          <FsmStateNode
+            currentBits={latestFsmBits}
+            mode={effectiveFsmMode}
+            isHardware={effectiveFsmIsHardware}
+          />
           <div className="p-4 rounded-xl bg-surface border border-border-subtle text-xs text-slate-400 space-y-1.5">
             <h4 className="font-semibold text-slate-200">Hardware Next-State Equations:</h4>
             <p className="font-mono text-indigo-300">t1&apos; = X ∨ t2</p>

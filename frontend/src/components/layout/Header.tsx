@@ -13,7 +13,7 @@ export const Header: React.FC = () => {
     isLoading,
   } = useBackend();
 
-  const isSimulated = status?.is_simulated ?? false;
+  const isSimulated = status?.mode === 'simulation';
   const isHardware = status?.mode === 'hardware';
   const isDisconnected = !status || status.mode === 'disconnected';
 
@@ -25,16 +25,16 @@ export const Header: React.FC = () => {
         {isHardware ? (
           <Badge variant="emerald" pulse>
             <Radio className="w-3 h-3" />
-            HARDWARE (ARDUINO UNO: {status.port})
+            Hardware (Arduino Uno: {status?.port || 'Connected'})
           </Badge>
         ) : isSimulated ? (
           <Badge variant="amber">
             <Activity className="w-3 h-3" />
-            SIMULATION MODE (SOFTWARE MODEL)
+            Simulation
           </Badge>
         ) : (
           <Badge variant="slate">
-            DISCONNECTED
+            Disconnected
           </Badge>
         )}
 

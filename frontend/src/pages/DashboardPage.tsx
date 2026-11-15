@@ -29,7 +29,7 @@ import {
 import { Link } from 'react-router-dom';
 
 export const DashboardPage: React.FC = () => {
-  const { status, isBackendOnline } = useBackend();
+  const { status, isBackendOnline, latestStep, latestFsmBits } = useBackend();
   const [recentRuns, setRecentRuns] = useState<BenchmarkSummaryItem[]>([]);
   const [latestDetail, setLatestDetail] = useState<BenchmarkDetail | null>(null);
   const [chartData, setChartData] = useState<any[]>([]);
@@ -120,7 +120,7 @@ export const DashboardPage: React.FC = () => {
           <div>
             <p className="text-xs font-medium text-slate-400">Hardware Subsystem</p>
             <h4 className="text-xl font-bold font-mono text-slate-100">
-              {status?.mode === 'hardware' ? 'Active' : status?.mode === 'simulation' ? 'Simulated' : 'Offline'}
+              {status?.mode === 'hardware' ? 'Hardware' : status?.mode === 'simulation' ? 'Simulation' : 'Disconnected'}
             </h4>
             <p className="text-[10px] text-slate-500 font-mono truncate max-w-[160px]">
               {status?.mode === 'hardware'
@@ -327,43 +327,59 @@ export const DashboardPage: React.FC = () => {
               <LedIndicator
                 pin="D8"
                 name="Perceptron"
-                isOn={false}
+                isOn={latestStep !== null && latestStep.predictions !== undefined && latestStep.predictions.perceptron === 1}
                 colorHex="#38BDF8"
+                isHardware={false}
               />
               <LedIndicator
                 pin="D9"
                 name="Adaptive"
-                isOn={false}
+                isOn={latestStep !== null && latestStep.predictions !== undefined && latestStep.predictions.adaptive === 1}
                 colorHex="#F59E0B"
+                isHardware={false}
               />
               <LedIndicator
                 pin="D10"
                 name="Hysteresis"
-                isOn={false}
+                isOn={latestStep !== null && latestStep.predictions !== undefined && latestStep.predictions.hysteresis === 1}
                 colorHex="#10B981"
+                isHardware={false}
               />
               <LedIndicator
                 pin="D11"
                 name="Meta-Perc"
-                isOn={false}
+                isOn={latestStep !== null && latestStep.predictions !== undefined && latestStep.predictions.meta_perceptron === 1}
                 colorHex="#E879F9"
+                isHardware={false}
               />
               <LedIndicator
                 pin="D12"
-                name="3-Bit FSM"
-                isOn={false}
+                name="Physical FSM"
+                isOn={latestStep !== null && latestStep.predictions !== undefined && latestStep.predictions.fsm === 1}
                 colorHex="#818CF8"
-                isHardware={status?.mode === 'hardware'}
+                isHardware={latestStep ? !latestStep.is_simulated : status?.mode === 'hardware'}
               />
             </div>
             <div className="mt-3 pt-2.5 border-t border-border-subtle flex flex-col sm:flex-row items-center justify-between text-[10px] font-mono text-slate-400 gap-1">
               <span className="text-slate-300 font-medium">LOGIC: LED ON = TAKEN (1) | LED OFF = NOT TAKEN (0)</span>
-              <span className="text-slate-500">D8–D11 Software | D12 Physical FSM (t2)</span>
+              <span className="text-slate-500">
+                {latestStep !== null && latestStep.predictions !== undefined
+                  ? `Live Telemetry: Branch #${latestStep.index + 1} of ${latestStep.total} (${latestStep.actual === 1 ? 'TAKEN' : 'NOT TAKEN'})`
+                  : 'D8–D11 Software | D12 Physical FSM (t2)'}
+              </span>
             </div>
           </Card>
 
           {/* FSM State Indicator */}
-          <FsmStateNode currentBits="100" isHardware={status?.mode === 'hardware'} />
+          <FsmStateNode
+            currentBits={latestFsmBits}
+            mode={
+              latestStep
+                ? (latestStep.is_simulated ? 'simulation' : 'hardware')
+                : (status?.mode || 'disconnected')
+            }
+            isHardware={latestStep ? !latestStep.is_simulated : status?.mode === 'hardware'}
+          />
 
           {/* Recent Activity Card */}
           <Card

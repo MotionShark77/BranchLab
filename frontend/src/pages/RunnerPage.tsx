@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 
 export const RunnerPage: React.FC = () => {
-  const { status, workloads } = useBackend();
+  const { status, workloads, latestStep, latestFsmBits } = useBackend();
 
   const [selectedWorkload, setSelectedWorkload] = useState<string>('loop');
   const [length, setLength] = useState<number>(20);
@@ -26,8 +26,8 @@ export const RunnerPage: React.FC = () => {
 
   const [isRunning, setIsRunning] = useState<boolean>(false);
   const [isPaused, setIsPaused] = useState<boolean>(false);
-  const [currentStep, setCurrentStep] = useState<BranchStepEvent | null>(null);
-  const [logHistory, setLogHistory] = useState<BranchStepEvent[]>([]);
+  const [currentStep, setCurrentStep] = useState<BranchStepEvent | null>(latestStep);
+  const [logHistory, setLogHistory] = useState<BranchStepEvent[]>(latestStep ? [latestStep] : []);
   const [completionNotice, setCompletionNotice] = useState<string | null>(null);
 
   useEffect(() => {
@@ -38,6 +38,7 @@ export const RunnerPage: React.FC = () => {
         setIsRunning(true);
         setIsPaused(false);
         setCompletionNotice(null);
+        setCurrentStep(null);
         setLogHistory([]);
       } else if (event.type === 'BRANCH_STEP') {
         setCurrentStep(event);
@@ -69,6 +70,17 @@ export const RunnerPage: React.FC = () => {
     };
   }, []);
 
+  // Synchronize state when telemetry is cleared externally (e.g., reset or disconnect)
+  useEffect(() => {
+    if (!latestStep && currentStep) {
+      setCurrentStep(null);
+      setLogHistory([]);
+      setCompletionNotice(null);
+      setIsRunning(false);
+      setIsPaused(false);
+    }
+  }, [latestStep, currentStep]);
+
   const handleStart = () => {
     setCompletionNotice(null);
     wsService.start({
@@ -92,7 +104,7 @@ export const RunnerPage: React.FC = () => {
     }
   };
 
-  const fsmBits = currentStep?.fsm_state_after.bits || '100';
+  const fsmBits = currentStep?.fsm_state_after.bits || latestFsmBits || '100';
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
@@ -108,11 +120,15 @@ export const RunnerPage: React.FC = () => {
         <div className="flex items-center gap-2">
           {status?.mode === 'hardware' ? (
             <Badge variant="emerald" pulse>
-              <Radio className="w-3.5 h-3.5" /> HARDWARE EXECUTION
+              <Radio className="w-3.5 h-3.5" /> Hardware
+            </Badge>
+          ) : status?.mode === 'simulation' ? (
+            <Badge variant="amber">
+              <Activity className="w-3.5 h-3.5" /> Simulation
             </Badge>
           ) : (
-            <Badge variant="amber">
-              <Activity className="w-3.5 h-3.5" /> SOFTWARE SIMULATION
+            <Badge variant="slate">
+              Disconnected
             </Badge>
           )}
         </div>
@@ -301,31 +317,31 @@ export const RunnerPage: React.FC = () => {
               <LedIndicator
                 pin="D8"
                 name="Perceptron"
-                isOn={currentStep?.predictions.perceptron === 1}
+                isOn={Boolean(currentStep?.predictions && currentStep.predictions.perceptron === 1)}
                 colorHex="#38BDF8"
               />
               <LedIndicator
                 pin="D9"
                 name="Adaptive"
-                isOn={currentStep?.predictions.adaptive === 1}
+                isOn={Boolean(currentStep?.predictions && currentStep.predictions.adaptive === 1)}
                 colorHex="#F59E0B"
               />
               <LedIndicator
                 pin="D10"
                 name="Hysteresis"
-                isOn={currentStep?.predictions.hysteresis === 1}
+                isOn={Boolean(currentStep?.predictions && currentStep.predictions.hysteresis === 1)}
                 colorHex="#10B981"
               />
               <LedIndicator
                 pin="D11"
                 name="Meta-Perc"
-                isOn={currentStep?.predictions.meta_perceptron === 1}
+                isOn={Boolean(currentStep?.predictions && currentStep.predictions.meta_perceptron === 1)}
                 colorHex="#E879F9"
               />
               <LedIndicator
                 pin="D12"
-                name="Three-Bit FSM"
-                isOn={currentStep?.predictions.fsm === 1}
+                name="Physical FSM"
+                isOn={Boolean(currentStep?.predictions && currentStep.predictions.fsm === 1)}
                 colorHex="#818CF8"
                 isHardware={currentStep ? !currentStep.is_simulated : status?.mode === 'hardware'}
               />
@@ -340,6 +356,11 @@ export const RunnerPage: React.FC = () => {
         <div>
           <FsmStateNode
             currentBits={fsmBits}
+            mode={
+              currentStep
+                ? (currentStep.is_simulated ? 'simulation' : 'hardware')
+                : (status?.mode || 'disconnected')
+            }
             isHardware={currentStep ? !currentStep.is_simulated : status?.mode === 'hardware'}
           />
         </div>

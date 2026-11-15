@@ -264,3 +264,109 @@ def test_websocket_concurrent_rejection():
             # Stop ws1 cleanly
             ws1.send_json({"command": "STOP"})
             ws1.receive_json()  # either BRANCH_STEP or STOPPED
+
+
+def test_websocket_five_predictor_telemetry_keys():
+    """Verify WebSocket step event contains exactly the 5 predictors matching Arduino pins D8-D12."""
+    with TestClient(app) as client:
+        client.post("/api/simulation/init")
+
+        with client.websocket_connect("/ws/experiment") as ws:
+            ws.receive_json()  # CONNECTED
+
+            ws.send_json({
+                "command": "START",
+                "custom_trace": [1],
+                "delay": 0.0,
+            })
+            init_event = ws.receive_json()
+            assert init_event["type"] == "EXPERIMENT_INIT"
+            assert init_event["initial_fsm_state"]["bits"] == "100"
+
+            step = ws.receive_json()
+            assert step["type"] == "BRANCH_STEP"
+            preds = step["predictions"]
+            # Pin mapping: D8=Perceptron, D9=Adaptive, D10=Hysteresis, D11=Meta-Perceptron, D12=Physical FSM
+            expected_keys = {"perceptron", "adaptive", "hysteresis", "meta_perceptron", "fsm"}
+            assert set(preds.keys()) == expected_keys
+            for key in expected_keys:
+                assert preds[key] in (0, 1), f"Prediction for {key} must be 0 or 1"
+
+            ws.receive_json()  # COMPLETE
+
+
+def test_websocket_fsm_state_bits_provenance():
+    """Verify FSM state bits are properly formatted and provenance is explicitly simulated in simulation mode."""
+    with TestClient(app) as client:
+        client.post("/api/simulation/init")
+
+        with client.websocket_connect("/ws/experiment") as ws:
+            ws.receive_json()  # CONNECTED
+
+            ws.send_json({
+                "command": "START",
+                "custom_trace": [1, 1],
+                "delay": 0.0,
+            })
+            init = ws.receive_json()
+            assert init["type"] == "EXPERIMENT_INIT"
+            assert init["is_simulated"] is True
+            assert init["initial_fsm_state"]["bits"] == "100"
+
+            valid_fsm_bits = {"000", "100", "110", "111"}
+            for _ in range(2):
+                step = ws.receive_json()
+                assert step["type"] == "BRANCH_STEP"
+                assert step["is_simulated"] is True
+                assert step["fsm_state_after"]["bits"] in valid_fsm_bits
+                assert len(step["fsm_state_after"]["bits"]) == 3
+
+            ws.receive_json()  # COMPLETE
+
+
+def test_operating_mode_contract():
+    """Verify operating mode contract returns Hardware, Simulation, or Disconnected correctly."""
+    with TestClient(app) as client:
+        # 1. Disconnected state
+        client.post("/api/hardware/disconnect")
+        status_res = client.get("/api/system/status")
+        assert status_res.status_code == 200
+        data = status_res.json()
+        assert data["mode"] == "disconnected"
+        assert data["is_simulated"] is False
+
+        # 2. Simulation state
+        sim_res = client.post("/api/simulation/init")
+        assert sim_res.status_code == 200
+        assert sim_res.json()["mode"] == "simulation"
+        assert sim_res.json()["is_simulated"] is True
+
+        status_res = client.get("/api/system/status")
+        data = status_res.json()
+        assert data["mode"] == "simulation"
+        assert data["is_simulated"] is True
+
+        # 3. Disconnect again
+        disc_res = client.post("/api/hardware/disconnect")
+        assert disc_res.status_code == 200
+        assert disc_res.json()["mode"] == "disconnected"
+        status_res = client.get("/api/system/status")
+        data = status_res.json()
+        assert data["mode"] == "disconnected"
+        assert data["is_simulated"] is False
+
+
+def test_websocket_reset_fsm_state():
+    """Verify RESET command over WebSocket resets FSM state to 100."""
+    with TestClient(app) as client:
+        client.post("/api/simulation/init")
+
+        with client.websocket_connect("/ws/experiment") as ws:
+            ws.receive_json()  # CONNECTED
+
+            ws.send_json({"command": "RESET"})
+            reset_event = ws.receive_json()
+            assert reset_event["type"] == "EXPERIMENT_RESET"
+            assert reset_event["mode"] == "simulation"
+            assert reset_event["is_simulated"] is True
+

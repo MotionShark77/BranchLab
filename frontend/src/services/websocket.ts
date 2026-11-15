@@ -14,7 +14,14 @@ export class ExperimentWebSocket {
 
   public connect(): Promise<void> {
     this.shouldReconnect = true;
+    if (this.ws && (this.ws.readyState === WebSocket.OPEN || this.ws.readyState === WebSocket.CONNECTING)) {
+      return Promise.resolve();
+    }
     return new Promise((resolve) => {
+      if (typeof window === 'undefined') {
+        resolve();
+        return;
+      }
       const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
       const wsUrl = `${protocol}//${window.location.host}/ws/experiment`;
 
@@ -34,6 +41,7 @@ export class ExperimentWebSocket {
       };
 
       this.ws.onclose = () => {
+        this.ws = null;
         if (this.shouldReconnect) {
           clearTimeout(this.reconnectTimer);
           this.reconnectTimer = setTimeout(() => this.connect(), 2000);
