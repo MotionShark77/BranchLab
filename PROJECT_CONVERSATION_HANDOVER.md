@@ -126,23 +126,33 @@ Branch prediction is fundamental to modern pipelined microprocessors, amortizing
   - Arduino clocks the external ICs, and updates state.
 - **Terminal Dashboard (`hardware/dashboard.py`):** Visualizes real-time branch evaluation and accuracy without external UI dependencies.
 
+### Phase 7: Benchmark Integrity Audit, Deterministic Benchmarking & Frontend Correction
+- **Hardcoding Elimination:** Audited end-to-end benchmark pipeline. Discovered and eliminated hardcoded `seed: 12345` from `handleRunNewBenchmark()` on the frontend.
+- **Dual Seed Modes:** Implemented Random Seed Mode (automatic unique random seed generation) and Reproducible Mode (fixed user-specified seed) in backend schema and frontend controls.
+- **Key Normalization (`three_bit_fsm` & `fsm`):** Resolved key collision where backend benchmark returned `three_bit_fsm` but frontend typed `fsm`, causing `--` and 0% accuracy display for Three-Bit FSM on the Dashboard.
+- **Consistent Five-Predictor Views:** Guaranteed canonical predictor ordering and dynamic recalculation across accuracy cards, workload performance distribution charts, tabular matrix, and export routes.
+- **Historical Run Preservation:** Ensured every execution saves non-colliding results under `results/comparison/run_*` with seed and pooled branch tracking.
+
 ---
 
 ## 5. Software & Firmware Verification Status
 
-- **Complete Test Suite:** **361 total tests** collected:
-  - **252 tests passed** on Python host environment.
-  - **109 mock tests** (mock C++ Arduino compiler checks in `test_firmware.py`, `test_firmware_fsm.py`, `test_phase6a_leds.py`) run when `g++` is installed, passing completely (verified in Phase 6A independent test execution in 10.46s).
-  - 0 test failures across all files.
+- **Complete Test Suite:** **396 automated backend tests** and **14 frontend contract tests** passing with zero failures:
+  - **361 Core Tests:** Predictor math, serial protocol drivers, FSM logic, C++ mock firmware tests.
+  - **11 Phase 1 API Tests:** REST endpoints, port discovery, simulation lifecycle.
+  - **15 Phase 2 API Tests:** Benchmark API, CSV/JSON export, WebSocket streaming.
+  - **9 Phase 7 Benchmark Execution Tests:** Seed modes, determinism, reproducibility, unique IDs, historical persistence, secrets-based random seeds, and stale state elimination.
+  - **14 Frontend Contract Tests:** Pin allocations, operating modes, telemetry isolation, key resolution, canonical ordering, exact chart accuracy mapping, legitimate 0% handling, and missing-value protection.
 
 ---
 
-## 6. Handoff to Phase 6B and Phase 6C
+## 6. Project Phase Progression
 
 | Phase | Responsibility | Status |
 |---|---|---|
 | **Phase 6A** | Firmware LED implementation, serial protocol, test additions, mock tests | **COMPLETE** |
 | **Phase 6B** | Project cleanup, documentation consolidation, repository preparation, handover packaging | **COMPLETE** |
 | **Phase 6C** | Physical breadboard wiring, instrumented verification, oscilloscope timing check, real hardware data collection | **PENDING (Assigned to Hardware Teammate)** |
+| **Phase 7** | Benchmark hardcoding audit, deterministic/random seed controls, frontend key reconciliation, test expansion | **COMPLETE** |
 
 See `TEAMMATE_6C_TESTING.md` for the step-by-step physical validation instructions and deliverable requirements.

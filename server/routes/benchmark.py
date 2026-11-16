@@ -4,7 +4,9 @@ import asyncio
 from datetime import datetime
 import json
 from pathlib import Path
+import random
 import re
+import secrets
 from typing import Any, Dict, List, Optional
 from fastapi import APIRouter, HTTPException, status
 from fastapi.responses import FileResponse
@@ -74,7 +76,7 @@ async def run_benchmark(req: BenchmarkRunRequest) -> BenchmarkRunResponse:
         predictors = req.predictors or list(FINAL_PREDICTORS)
         workloads = req.workloads
         length = req.length
-        seed = req.seed
+        seed = req.seed if req.seed is not None else (secrets.randbelow(999_999) + 1)
         timing = req.timing
         generate_plots = req.generate_plots
 
@@ -172,17 +174,28 @@ async def list_benchmark_results() -> BenchmarkListResponse:
                 try:
                     payload = json.loads(json_file.read_text(encoding="utf-8"))
                     meta = payload.get("metadata", {})
+                    overall = payload.get("overall", {})
+                    total_branches = None
+                    if overall:
+                        first_stat = next(iter(overall.values()), None)
+                        if first_stat and isinstance(first_stat, dict) and "total_branches" in first_stat:
+                            total_branches = first_stat["total_branches"]
+                    if total_branches is None and meta.get("length") and meta.get("workloads"):
+                        total_branches = meta["length"] * len(meta["workloads"])
+
                     items.append(
                         BenchmarkSummaryItem(
                             run_id=entry.name,
                             created_at=meta.get("generated_at"),
+                            seed=meta.get("seed"),
                             predictors=meta.get("predictors", []),
                             workloads=meta.get("workloads", []),
                             length=meta.get("length"),
+                            total_branches=total_branches,
                             has_csv=csv_file.exists(),
                             has_json=True,
                             has_plots=has_plots,
-                            overall_summary=payload.get("overall"),
+                            overall_summary=overall if overall else None,
                         )
                     )
                     continue
@@ -194,9 +207,11 @@ async def list_benchmark_results() -> BenchmarkListResponse:
                 BenchmarkSummaryItem(
                     run_id=entry.name,
                     created_at=None,
+                    seed=None,
                     predictors=[],
                     workloads=[],
                     length=None,
+                    total_branches=None,
                     has_csv=csv_file.exists(),
                     has_json=json_file.exists(),
                     has_plots=has_plots,

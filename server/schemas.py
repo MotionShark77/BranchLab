@@ -154,7 +154,7 @@ class BenchmarkRunRequest(BaseModel):
         None, description="List of predictor tokens. Defaults to the five final predictors."
     )
     length: int = Field(default=200, ge=8, le=5000, description="Branch trace length per workload (>= 8).")
-    seed: int = Field(default=12345, description="Random seed for random and biased_random workloads.")
+    seed: Optional[int] = Field(default=None, description="Random seed for random and biased_random workloads. If None, a unique random seed is automatically generated.")
     timing: bool = Field(default=True, description="Measure execution time (best of 5 iterations).")
     generate_plots: bool = Field(default=True, description="Generate 4 publication-quality PNG charts.")
 
@@ -177,9 +177,11 @@ class BenchmarkSummaryItem(BaseModel):
     """Summary metadata for a completed benchmark run stored on disk."""
     run_id: str
     created_at: Optional[str] = None
+    seed: Optional[int] = Field(default=None, description="Random seed used in this run.")
     predictors: List[str]
     workloads: List[str]
     length: Optional[int] = None
+    total_branches: Optional[int] = Field(default=None, description="Total pooled branches evaluated.")
     has_csv: bool
     has_json: bool
     has_plots: bool

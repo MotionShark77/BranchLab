@@ -4,7 +4,13 @@ import { Card } from '../components/common/Card';
 import { Badge } from '../components/common/Badge';
 import { LedIndicator } from '../components/common/LedIndicator';
 import { FsmStateNode } from '../components/common/FsmStateNode';
-import { PREDICTORS_INFO, BenchmarkDetail, BenchmarkSummaryItem } from '../types';
+import {
+  ORDERED_PREDICTOR_KEYS,
+  getPredictorMeta,
+  getPredictorStats,
+  BenchmarkDetail,
+  BenchmarkSummaryItem,
+} from '../types';
 import { api } from '../services/api';
 import {
   BarChart,
@@ -50,15 +56,15 @@ export const DashboardPage: React.FC = () => {
             setLatestDetail(detail);
 
             if (detail.overall) {
-              const formatted = Object.keys(PREDICTORS_INFO).map((key) => {
-                const info = PREDICTORS_INFO[key];
-                const stats = detail.overall[key];
+              const formatted = ORDERED_PREDICTOR_KEYS.map((key) => {
+                const info = getPredictorMeta(key);
+                const stats = getPredictorStats(detail.overall, key);
                 return {
                   name: info.label,
                   key,
-                  accuracy: stats ? stats.accuracy_percent : 0,
-                  correct: stats ? stats.correct_predictions : 0,
-                  total: stats ? stats.total_branches : 0,
+                  accuracy: stats ? stats.accuracy_percent : null,
+                  correct: stats ? stats.correct_predictions : null,
+                  total: stats ? stats.total_branches : null,
                   color: info.color,
                 };
               });
@@ -84,11 +90,15 @@ export const DashboardPage: React.FC = () => {
     let maxAcc = -1;
     let models: string[] = [];
     Object.entries(latestDetail.overall).forEach(([key, val]) => {
+      const meta = getPredictorMeta(key);
+      const label = meta.label || key;
       if (val.accuracy_percent > maxAcc) {
         maxAcc = val.accuracy_percent;
-        models = [PREDICTORS_INFO[key]?.label || key];
+        models = [label];
       } else if (Math.abs(val.accuracy_percent - maxAcc) < 0.01) {
-        models.push(PREDICTORS_INFO[key]?.label || key);
+        if (!models.includes(label)) {
+          models.push(label);
+        }
       }
     });
     return {
@@ -137,9 +147,11 @@ export const DashboardPage: React.FC = () => {
             <CheckCircle2 className="w-6 h-6 text-emerald-400" />
           </div>
           <div>
-            <p className="text-xs font-medium text-slate-400">Automated Tests</p>
-            <h4 className="text-xl font-bold font-mono text-slate-100">383 Passed</h4>
-            <p className="text-[10px] text-emerald-400 font-mono">100% Suite (Backend + API)</p>
+            <p className="text-xs font-medium text-slate-400">Completed Benchmarks</p>
+            <h4 className="text-xl font-bold font-mono text-slate-100">
+              {recentRuns.length} Runs
+            </h4>
+            <p className="text-[10px] text-emerald-400 font-mono">Saved in results/comparison</p>
           </div>
         </Card>
 
@@ -190,15 +202,16 @@ export const DashboardPage: React.FC = () => {
             }
           >
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-              {Object.values(PREDICTORS_INFO).map((info) => {
-                const stat = latestDetail?.overall?.[info.key];
+              {ORDERED_PREDICTOR_KEYS.map((key) => {
+                const info = getPredictorMeta(key);
+                const stat = getPredictorStats(latestDetail?.overall, key);
                 const acc = stat ? stat.accuracy_percent : null;
                 const correct = stat ? stat.correct_predictions : null;
                 const total = stat ? stat.total_branches : null;
 
                 return (
                   <div
-                    key={info.key}
+                    key={key}
                     className="p-3.5 rounded-lg bg-surface-elevated/70 border border-border-subtle hover:border-border-accent transition-all"
                   >
                     <div className="flex items-start justify-between">
@@ -209,9 +222,9 @@ export const DashboardPage: React.FC = () => {
                             style={{ backgroundColor: info.color }}
                           />
                           <h4 className="text-sm font-semibold text-slate-200">{info.label}</h4>
-                          {info.is_hardware ? (
+                          {key === 'three_bit_fsm' ? (
                             <Badge variant="indigo" size="sm">
-                              HW / LED D12 (t2)
+                              SW Ref Model / D12 (t2)
                             </Badge>
                           ) : (
                             <Badge variant="slate" size="sm">
@@ -225,11 +238,15 @@ export const DashboardPage: React.FC = () => {
                       </div>
                       <div className="text-right ml-2 shrink-0">
                         <span className="font-mono text-sm font-bold text-slate-100">
-                          {acc !== null ? `${acc.toFixed(1)}%` : '--'}
+                          {acc !== null ? `${acc.toFixed(1)}%` : 'Unavailable'}
                         </span>
-                        {correct !== null && total !== null && (
+                        {correct !== null && total !== null ? (
                           <span className="block text-[10px] font-mono text-slate-500">
                             {correct}/{total}
+                          </span>
+                        ) : (
+                          <span className="block text-[10px] font-mono text-slate-500">
+                            No data
                           </span>
                         )}
                       </div>
@@ -240,8 +257,8 @@ export const DashboardPage: React.FC = () => {
                       <div
                         className="h-full rounded-full transition-all duration-500"
                         style={{
-                          width: `${acc || 0}%`,
-                          backgroundColor: info.color,
+                          width: `${acc !== null ? acc : 0}%`,
+                          backgroundColor: acc !== null ? info.color : '#334155',
                         }}
                       />
                     </div>
@@ -294,7 +311,10 @@ export const DashboardPage: React.FC = () => {
                         color: '#F8FAFC',
                         fontSize: '12px',
                       }}
-                      formatter={(val: any) => [`${Number(val).toFixed(2)}%`, 'Accuracy']}
+                      formatter={(val: any) => [
+                        val !== null && val !== undefined ? `${Number(val).toFixed(2)}%` : 'Unavailable',
+                        'Accuracy',
+                      ]}
                     />
                     <Bar dataKey="accuracy" radius={[4, 4, 0, 0]}>
                       {chartData.map((entry, index) => (

@@ -38,9 +38,11 @@ export interface WorkloadPreview {
 export interface BenchmarkSummaryItem {
   run_id: string;
   created_at?: string | null;
+  seed?: number | null;
   predictors: string[];
   workloads: string[];
   length?: number | null;
+  total_branches?: number | null;
   has_csv: boolean;
   has_json: boolean;
   has_plots: boolean;
@@ -216,6 +218,15 @@ export const PREDICTORS_INFO: Record<string, PredictorMeta> = {
     is_hardware: false,
     description: 'Hybrid combiner dynamically weighting base predictions — Drives Arduino pin D11 (LED ON = TAKEN, OFF = NOT TAKEN)',
   },
+  three_bit_fsm: {
+    key: 'three_bit_fsm',
+    label: 'Three-Bit FSM',
+    display_name: 'Three-Bit Saturating FSM (Python Reference Model)',
+    color: '#818CF8', // Indigo
+    pin: 'D12 (t2)',
+    is_hardware: false, // Software benchmark uses Python reference model
+    description: '4-state saturating FSM software model (t1, t2, t3) matching physical 74HC IC logic — pin D12 driven by t2 in hardware',
+  },
   fsm: {
     key: 'fsm',
     label: 'Three-Bit FSM',
@@ -226,3 +237,45 @@ export const PREDICTORS_INFO: Record<string, PredictorMeta> = {
     description: '4-state saturating FSM implemented in 3 physical bits (t1, t2, t3) via 74HC ICs — Driven by t2 on Arduino pin D12 (LED ON = TAKEN, OFF = NOT TAKEN)',
   },
 };
+
+export const ORDERED_PREDICTOR_KEYS = [
+  'perceptron',
+  'adaptive',
+  'hysteresis',
+  'meta_perceptron',
+  'three_bit_fsm',
+] as const;
+
+export const ORDERED_LIVE_PREDICTOR_KEYS = [
+  'perceptron',
+  'adaptive',
+  'hysteresis',
+  'meta_perceptron',
+  'fsm',
+] as const;
+
+export function getPredictorMeta(key: string): PredictorMeta {
+  if (key === 'three_bit_fsm' || key === 'fsm') {
+    return PREDICTORS_INFO[key] || PREDICTORS_INFO.three_bit_fsm || PREDICTORS_INFO.fsm;
+  }
+  return PREDICTORS_INFO[key] || {
+    key,
+    label: key,
+    display_name: key,
+    color: '#38BDF8',
+    pin: 'Unknown',
+    is_hardware: false,
+    description: '',
+  };
+}
+
+export function getPredictorStats(
+  overall: Record<string, { total_branches: number; correct_predictions: number; accuracy_percent: number; misprediction_percent: number }> | undefined,
+  key: string
+) {
+  if (!overall) return undefined;
+  if (overall[key]) return overall[key];
+  if (key === 'three_bit_fsm' && overall['fsm']) return overall['fsm'];
+  if (key === 'fsm' && overall['three_bit_fsm']) return overall['three_bit_fsm'];
+  return undefined;
+}

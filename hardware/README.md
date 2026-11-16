@@ -102,9 +102,9 @@ At each branch or summary, the dashboard displays:
 
 ## 4. Testing
 
-Run pytest across the suite:
+Run pytest across the complete test suite (394 automated tests):
 ```bash
-python -m pytest
+./.venv/bin/python -m pytest
 ```
 
-Mock tests compile the Arduino sketch on PC using standard C++ to test protocol handling, timing, and pin interactions without physical hardware.
+Mock tests compile the Arduino sketch on PC using standard C++ to test protocol handling, timing, and pin interactions without physical hardware. Unit tests in `tests/test_firmware.py`, `tests/test_firmware_fsm.py`, and `tests/test_phase6a_leds.py` verify all Option A commands and discrete IC pin directions.

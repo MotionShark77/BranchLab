@@ -4,7 +4,7 @@ import { Card } from '../components/common/Card';
 import { Badge } from '../components/common/Badge';
 import { LedIndicator } from '../components/common/LedIndicator';
 import { FsmStateNode } from '../components/common/FsmStateNode';
-import { PREDICTORS_INFO, BranchStepEvent, WsEvent } from '../types';
+import { PREDICTORS_INFO, ORDERED_LIVE_PREDICTOR_KEYS, BranchStepEvent, WsEvent } from '../types';
 import { wsService } from '../services/websocket';
 import {
   Play,
@@ -278,9 +278,10 @@ export const RunnerPage: React.FC = () => {
                 </div>
               </div>
 
-              {Object.values(PREDICTORS_INFO).map((info) => {
-                const pred = currentStep?.predictions[info.key as keyof typeof currentStep.predictions];
-                const isCorrect = currentStep?.results[info.key as keyof typeof currentStep.results];
+              {ORDERED_LIVE_PREDICTOR_KEYS.map((key) => {
+                const info = PREDICTORS_INFO[key];
+                const pred = currentStep?.predictions[key as keyof typeof currentStep.predictions];
+                const isCorrect = currentStep?.results[key as keyof typeof currentStep.results];
                 return (
                   <div key={info.key} className="p-2 rounded bg-surface border border-border-subtle">
                     <div className="text-[10px] text-slate-400 truncate">{info.label}</div>

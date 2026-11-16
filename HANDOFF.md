@@ -1,5 +1,33 @@
 # BranchLab Handoff
 
+## Phase 7: COMPLETE (Benchmark Integrity Audit, Deterministic Benchmarking & Frontend Correction)
+
+### What Was Done in Phase 7
+1. **Benchmark Hardcoding & Data Integrity Audit:**
+   - Completed end-to-end investigation of benchmark execution, workload synthesis, prediction evaluation, FastAPI route serialization, and frontend state synchronization.
+   - Identified root cause of identical benchmark outputs: `seed: 12345` and `length: 200` were hardcoded in `handleRunNewBenchmark` inside `AnalyticsPage.tsx`.
+   - Identified root cause of Three-Bit FSM displaying `–` and 0% on the Dashboard: backend returned key `three_bit_fsm` in benchmark `overall` summary, but frontend `PREDICTORS_INFO` keyed the model as `fsm`, causing `detail.overall[info.key]` to resolve to `undefined`.
+2. **Deterministic & Random Benchmarking System:**
+   - Added two seed modes:
+     - **Random Seed Mode (Default):** Backend automatically generates a fresh random seed when `seed` is omitted (`None`), producing distinct random/biased branch traces on every run.
+     - **Reproducible Mode (Fixed Seed):** User specifies an integer seed; executing with the same seed and configuration generates identical branch traces and reproduces identical accuracy scores.
+   - Configurable branch length per workload (minimum 8, maximum 5000, default 200).
+   - Display of used seed, workload count, branches per workload, and total pooled branches on all run views.
+3. **Dynamic Five-Predictor Metrics & Provenance Distinction:**
+   - Unified `ORDERED_PREDICTOR_KEYS` across all dashboard cards and charts: `perceptron`, `adaptive`, `hysteresis`, `meta_perceptron`, `three_bit_fsm`.
+   - Bidirectional predictor key resolution via `getPredictorMeta()` and `getPredictorStats()` supporting both `three_bit_fsm` and `fsm`.
+   - Reconciled Three-Bit FSM software benchmark metrics on `DashboardPage.tsx` and `AnalyticsPage.tsx` ($1416 / 1800 \to 78.7\%$ on canonical run), clearly badged as Python Reference Model (Software Simulation).
+4. **Historical Benchmark Persistence & Export:**
+   - Every benchmark execution creates a distinct timestamped directory `results/comparison/run_YYYYMMDD_HHMMSS/` preserving CSV, JSON, and PNG charts.
+   - History entries store `run_id`, `created_at`, `seed`, `length`, `total_branches`, and full pooled accuracy metrics.
+   - Selecting a historical run dynamically refreshes cards, grouped distribution charts, tabular matrix, and export links without stale state.
+5. **Testing & Verification:**
+   - Pytest suite expanded to **396 passing backend tests** with new module `tests/test_benchmark_execution.py`.
+   - Frontend contract tests expanded to **14 passing tests** covering key aliasing, canonical ordering, telemetry isolation, chart accuracy equality, legitimate 0% handling, and missing-metric protection.
+   - Frontend compiles cleanly with `tsc && vite build` in under 2 seconds.
+
+---
+
 ## Phase 6B: COMPLETE (Project Consolidation, Repository Packaging & Phase 6C Testing Preparation)
 
 ### What Was Done in Phase 6B
