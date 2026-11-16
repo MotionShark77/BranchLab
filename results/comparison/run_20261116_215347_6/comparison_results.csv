@@ -1,0 +1,11 @@
+predictor,workload,total_branches,correct_predictions,incorrect_predictions,accuracy_percent,misprediction_percent,source,source_note,execution_time_ms
+perceptron,random,25,14,11,56.0,44.0,software_simulation,,
+adaptive,random,25,11,14,44.0,56.0,software_simulation,,
+hysteresis,random,25,11,14,44.0,56.0,software_simulation,,
+meta_perceptron,random,25,11,14,44.0,56.0,software_simulation,,
+three_bit_fsm,random,25,11,14,44.0,56.0,software_simulation,Python reference model of the hardware FSM. NOT a measurement of the physical IC circuit.,
+perceptron,loop,25,19,6,76.0,24.0,software_simulation,,
+adaptive,loop,25,14,11,56.0,44.0,software_simulation,,
+hysteresis,loop,25,20,5,80.0,20.0,software_simulation,,
+meta_perceptron,loop,25,21,4,84.0,16.0,software_simulation,,
+three_bit_fsm,loop,25,21,4,84.0,16.0,software_simulation,Python reference model of the hardware FSM. NOT a measurement of the physical IC circuit.,

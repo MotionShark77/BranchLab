@@ -1,0 +1,6 @@
+predictor,workload,total_branches,correct_predictions,incorrect_predictions,accuracy_percent,misprediction_percent,source,source_note,execution_time_ms
+perceptron,loop,10,7,3,70.0,30.0,software_simulation,,
+adaptive,loop,10,2,8,20.0,80.0,software_simulation,,
+hysteresis,loop,10,7,3,70.0,30.0,software_simulation,,
+meta_perceptron,loop,10,8,2,80.0,20.0,software_simulation,,
+three_bit_fsm,loop,10,8,2,80.0,20.0,software_simulation,Python reference model of the hardware FSM. NOT a measurement of the physical IC circuit.,

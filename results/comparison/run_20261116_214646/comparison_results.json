@@ -1,0 +1,42 @@
+{
+  "metadata": {
+    "source": "software_simulation",
+    "notice": "All results are software simulations. The three_bit_fsm rows come from the Python reference model, not from the physical IC circuit. No hardware measurements are included.",
+    "length": 20,
+    "seed": 544405,
+    "predictors": [
+      "perceptron"
+    ],
+    "workloads": [
+      "random"
+    ],
+    "timing_note": "timing disabled",
+    "generated_at": "2026-11-16T21:46:46"
+  },
+  "overall": {
+    "perceptron": {
+      "total_branches": 20,
+      "correct_predictions": 9,
+      "accuracy_percent": 45.0,
+      "misprediction_percent": 55.0
+    }
+  },
+  "workloads": {
+    "random": "10010011101001001010"
+  },
+  "rows": [
+    {
+      "predictor": "perceptron",
+      "predictor_label": "Perceptron",
+      "total_branches": 20,
+      "correct_predictions": 9,
+      "incorrect_predictions": 11,
+      "accuracy_percent": 45.0,
+      "misprediction_percent": 55.0,
+      "source": "software_simulation",
+      "source_note": "",
+      "predictions": "11100010011101111001",
+      "workload": "random"
+    }
+  ]
+}

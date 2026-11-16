@@ -1,0 +1,62 @@
+{
+  "metadata": {
+    "source": "software_simulation",
+    "notice": "All results are software simulations. The three_bit_fsm rows come from the Python reference model, not from the physical IC circuit. No hardware measurements are included.",
+    "length": 10,
+    "seed": 42,
+    "predictors": [
+      "perceptron",
+      "three_bit_fsm"
+    ],
+    "workloads": [
+      "loop"
+    ],
+    "timing_note": "timing disabled",
+    "generated_at": "2026-11-16T21:47:11"
+  },
+  "overall": {
+    "perceptron": {
+      "total_branches": 10,
+      "correct_predictions": 7,
+      "accuracy_percent": 70.0,
+      "misprediction_percent": 30.0
+    },
+    "three_bit_fsm": {
+      "total_branches": 10,
+      "correct_predictions": 8,
+      "accuracy_percent": 80.0,
+      "misprediction_percent": 20.0
+    }
+  },
+  "workloads": {
+    "loop": "1111111011"
+  },
+  "rows": [
+    {
+      "predictor": "perceptron",
+      "predictor_label": "Perceptron",
+      "total_branches": 10,
+      "correct_predictions": 7,
+      "incorrect_predictions": 3,
+      "accuracy_percent": 70.0,
+      "misprediction_percent": 30.0,
+      "source": "software_simulation",
+      "source_note": "",
+      "predictions": "1111111100",
+      "workload": "loop"
+    },
+    {
+      "predictor": "three_bit_fsm",
+      "predictor_label": "Three-bit FSM (software model)",
+      "total_branches": 10,
+      "correct_predictions": 8,
+      "incorrect_predictions": 2,
+      "accuracy_percent": 80.0,
+      "misprediction_percent": 20.0,
+      "source": "software_simulation",
+      "source_note": "Python reference model of the hardware FSM. NOT a measurement of the physical IC circuit.",
+      "predictions": "0111111111",
+      "workload": "loop"
+    }
+  ]
+}
