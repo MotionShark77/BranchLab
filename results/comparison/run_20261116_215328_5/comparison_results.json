@@ -1,0 +1,189 @@
+{
+  "metadata": {
+    "source": "software_simulation",
+    "notice": "All results are software simulations. The three_bit_fsm rows come from the Python reference model, not from the physical IC circuit. No hardware measurements are included.",
+    "length": 25,
+    "seed": 44444,
+    "predictors": [
+      "perceptron",
+      "adaptive",
+      "hysteresis",
+      "meta_perceptron",
+      "three_bit_fsm"
+    ],
+    "workloads": [
+      "random",
+      "loop"
+    ],
+    "timing_note": "timing disabled",
+    "generated_at": "2026-11-16T21:53:28"
+  },
+  "overall": {
+    "perceptron": {
+      "total_branches": 50,
+      "correct_predictions": 33,
+      "accuracy_percent": 66.0,
+      "misprediction_percent": 34.0
+    },
+    "adaptive": {
+      "total_branches": 50,
+      "correct_predictions": 25,
+      "accuracy_percent": 50.0,
+      "misprediction_percent": 50.0
+    },
+    "hysteresis": {
+      "total_branches": 50,
+      "correct_predictions": 31,
+      "accuracy_percent": 62.0,
+      "misprediction_percent": 38.0
+    },
+    "meta_perceptron": {
+      "total_branches": 50,
+      "correct_predictions": 32,
+      "accuracy_percent": 64.0,
+      "misprediction_percent": 36.0
+    },
+    "three_bit_fsm": {
+      "total_branches": 50,
+      "correct_predictions": 32,
+      "accuracy_percent": 64.0,
+      "misprediction_percent": 36.0
+    }
+  },
+  "workloads": {
+    "random": "1000110011011001111101110",
+    "loop": "1111111011111110111111101"
+  },
+  "rows": [
+    {
+      "predictor": "perceptron",
+      "predictor_label": "Perceptron",
+      "total_branches": 25,
+      "correct_predictions": 14,
+      "incorrect_predictions": 11,
+      "accuracy_percent": 56.0,
+      "misprediction_percent": 44.0,
+      "source": "software_simulation",
+      "source_note": "",
+      "predictions": "1110000011001101100110111",
+      "workload": "random"
+    },
+    {
+      "predictor": "adaptive",
+      "predictor_label": "Adaptive",
+      "total_branches": 25,
+      "correct_predictions": 11,
+      "incorrect_predictions": 14,
+      "accuracy_percent": 44.0,
+      "misprediction_percent": 56.0,
+      "source": "software_simulation",
+      "source_note": "",
+      "predictions": "0000000000000001100010101",
+      "workload": "random"
+    },
+    {
+      "predictor": "hysteresis",
+      "predictor_label": "Hysteresis",
+      "total_branches": 25,
+      "correct_predictions": 11,
+      "incorrect_predictions": 14,
+      "accuracy_percent": 44.0,
+      "misprediction_percent": 56.0,
+      "source": "software_simulation",
+      "source_note": "",
+      "predictions": "0000001100111110011111111",
+      "workload": "random"
+    },
+    {
+      "predictor": "meta_perceptron",
+      "predictor_label": "Meta-Perceptron",
+      "total_branches": 25,
+      "correct_predictions": 11,
+      "incorrect_predictions": 14,
+      "accuracy_percent": 44.0,
+      "misprediction_percent": 56.0,
+      "source": "software_simulation",
+      "source_note": "",
+      "predictions": "0100001001000101100110111",
+      "workload": "random"
+    },
+    {
+      "predictor": "three_bit_fsm",
+      "predictor_label": "Three-bit FSM (software model)",
+      "total_branches": 25,
+      "correct_predictions": 11,
+      "incorrect_predictions": 14,
+      "accuracy_percent": 44.0,
+      "misprediction_percent": 56.0,
+      "source": "software_simulation",
+      "source_note": "Python reference model of the hardware FSM. NOT a measurement of the physical IC circuit.",
+      "predictions": "0100001000101110111111111",
+      "workload": "random"
+    },
+    {
+      "predictor": "perceptron",
+      "predictor_label": "Perceptron",
+      "total_branches": 25,
+      "correct_predictions": 19,
+      "incorrect_predictions": 6,
+      "accuracy_percent": 76.0,
+      "misprediction_percent": 24.0,
+      "source": "software_simulation",
+      "source_note": "",
+      "predictions": "1111111100011111111111111",
+      "workload": "loop"
+    },
+    {
+      "predictor": "adaptive",
+      "predictor_label": "Adaptive",
+      "total_branches": 25,
+      "correct_predictions": 14,
+      "incorrect_predictions": 11,
+      "accuracy_percent": 56.0,
+      "misprediction_percent": 44.0,
+      "source": "software_simulation",
+      "source_note": "",
+      "predictions": "0000011100011111111111111",
+      "workload": "loop"
+    },
+    {
+      "predictor": "hysteresis",
+      "predictor_label": "Hysteresis",
+      "total_branches": 25,
+      "correct_predictions": 20,
+      "incorrect_predictions": 5,
+      "accuracy_percent": 80.0,
+      "misprediction_percent": 20.0,
+      "source": "software_simulation",
+      "source_note": "",
+      "predictions": "0011111111111111111111111",
+      "workload": "loop"
+    },
+    {
+      "predictor": "meta_perceptron",
+      "predictor_label": "Meta-Perceptron",
+      "total_branches": 25,
+      "correct_predictions": 21,
+      "incorrect_predictions": 4,
+      "accuracy_percent": 84.0,
+      "misprediction_percent": 16.0,
+      "source": "software_simulation",
+      "source_note": "",
+      "predictions": "0111111111111111111111111",
+      "workload": "loop"
+    },
+    {
+      "predictor": "three_bit_fsm",
+      "predictor_label": "Three-bit FSM (software model)",
+      "total_branches": 25,
+      "correct_predictions": 21,
+      "incorrect_predictions": 4,
+      "accuracy_percent": 84.0,
+      "misprediction_percent": 16.0,
+      "source": "software_simulation",
+      "source_note": "Python reference model of the hardware FSM. NOT a measurement of the physical IC circuit.",
+      "predictions": "0111111111111111111111111",
+      "workload": "loop"
+    }
+  ]
+}

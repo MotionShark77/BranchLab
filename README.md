@@ -1,27 +1,18 @@
-# BranchLab: Hardware-in-the-Loop Branch Predictor
+# BranchLab: Hardware-in-the-Loop Branch Predictor & Engineering Workstation
 
-BranchLab is a computer architecture and digital logic engineering project that benchmarks and compares **five branch prediction mechanisms**:
-- **Four dynamic software predictors** written in Python (Perceptron, Adaptive, Hysteresis, and Meta-Perceptron).
-- **One physical hardware predictor** implemented as a discrete 3-bit finite-state machine (FSM) using 74HC-series digital logic ICs and driven via an Arduino Uno.
-- A **Python reference model** of the FSM (`ThreeBitFSM`) provides ground truth for software verification and hardware comparison.
-- An **Option A five-LED display** on the Arduino (D8–D12) visualizes real-time predictions directly on hardware.
-
-> **Verification Status:** All benchmark numbers and performance plots in the repository are software simulations. The Arduino firmware and FSM digital logic have been verified through automated PC mock harnesses. Physical validation on real breadboard hardware is specified for **Phase 6C** (see [`TEAMMATE_6C_TESTING.md`](TEAMMATE_6C_TESTING.md)).
+BranchLab is an open-architecture computer engineering workstation that benchmarks, analyzes, and compares **five branch prediction mechanisms**:
+1. **Perceptron Predictor:** Statistical neural branch predictor (Jiménez & Lin) with history length 8, threshold 10, and signed weights.
+2. **Adaptive Two-Level Predictor:** Correlation predictor (Yeh & Patt inspired) featuring a 4-bit global history register (GHR) indexing into 16 2-bit saturating counters.
+3. **Hysteresis Predictor:** Consecutive-miss filter requiring two contrary outcomes before flipping branch direction.
+4. **Meta-Perceptron Predictor:** Hybrid combiner dynamically weighting predictions from Perceptron, Adaptive, and Hysteresis.
+5. **Three-Bit FSM Predictor:** 4-state saturating finite-state machine implemented in 3 physical bits ($t_1, t_2, t_3$) using discrete 74HC ICs (clocked by Arduino Uno) and mirrored by an exact Python mathematical reference model (`ThreeBitFSM`).
 
 ---
 
-## 1. Features
-
-- **Five Predictor Implementations:**
-  1. *Perceptron Predictor:* History length 8, threshold 10, signed weights.
-  2. *Adaptive Predictor:* Two-level predictor with a 4-bit global history register and 16 2-bit saturating counters.
-  3. *Hysteresis Predictor:* Consecutive-miss counter design with direction flipping.
-  4. *Meta-Perceptron Predictor:* Hybrid combiner dynamically weighting base predictions.
-  5. *Three-Bit FSM Predictor:* 4-state saturating FSM implemented in 3 physical bits ($t_1, t_2, t_3$) with next-state logic in external 74HC ICs.
-- **Hardware-in-the-Loop Coordination:** Python orchestrates workload generation, sends predictions via serial to Arduino, triggers hardware clock pulses on branch resolution, and verifies output branch-by-branch.
-- **Real-Time Terminal Dashboard:** Pure-Python terminal UI displaying live per-branch predictions, actual outcomes, FSM state bits, and accuracy bars without third-party graphical dependencies.
-- **Comparative Benchmarking Engine:** Unified runner (`backend/comparison.py`) producing CSV tables, JSON raw trace logs, and four publication-quality matplotlib charts.
-- **Robust Mock Testing Framework:** C++ mock harness allowing PC-side compilation and automated verification of Arduino firmware, serial protocol, error handling, and pin directions without physical hardware attached.
+## 1. Provenance Notice & Verification Status
+* **Comparative Benchmarks:** All metrics produced by `backend/comparison.py` and displayed on the web `/analytics` dashboard are **software simulations**. The `three_bit_fsm` software benchmark uses the Python reference model and is explicitly marked as a software reference result.
+* **Physical Hardware Telemetry:** Physical hardware measurements occur strictly when connected to an Arduino Uno with external 74HC ICs via `hardware.phase6a_runner` or the `/runner` WebSocket live experiment interface. Physical measurements are stored in `hardware/results.json` and are never substituted into software simulations.
+* **Firmware & Circuit Logic:** Validated via automated PC-side C++ mock harnesses, Python test suites (**396 automated backend tests**, **14 frontend contract tests**), and hardware-in-the-loop serial drivers. Physical breadboard validation is detailed in [`TEAMMATE_6C_TESTING.md`](TEAMMATE_6C_TESTING.md).
 
 ---
 
@@ -29,220 +20,262 @@ BranchLab is a computer architecture and digital logic engineering project that 
 
 ```text
 +-----------------------------------------------------------------------------------+
-|                                  HOST PC (Python)                                 |
-|                                                                                   |
-|  [ Workloads ] ---> [ Four Software Predictor Models ]                            |
-|                     - Perceptron (history=8, threshold=10)                        |
-|                     - Adaptive (4-bit GHR, 16 PHT counters)                       |
-|                     - Hysteresis (direction + 2-miss threshold)                   |
-|                     - Meta-Perceptron (linear combiner)                           |
-|                                                                                   |
-|  [ ThreeBitFSM Reference Model ] <---> [ Benchmark & Terminal Dashboard ]        |
-|                                                     |                             |
-|                                                     | USB Serial (9600 baud)      |
-+-----------------------------------------------------|-----------------------------+
-                                                      |
-                                                      v
+|                        REACT + VITE WEB FRONTEND (Port 5173)                      |
+|   Dashboard | Predictor Specs | Hardware Monitor | Live Runner | Analytics        |
 +-----------------------------------------------------------------------------------+
-|                                   ARDUINO UNO R3                                  |
-|   Firmware: hardware/branchlab_predictor/branchlab_predictor.ino                  |
-|                                                                                   |
-|   - Five-LED Prediction Display (Option A):                                       |
-|       D8 (Perceptron), D9 (Adaptive), D10 (Hysteresis), D11 (Meta), D12 (FSM)     |
-|   - Physical FSM Control Lines:                                                   |
-|       Outputs: D2 (Outcome X), D3 (Clock CLK), D4 (Reset RESET_N)                  |
-|       Inputs:  D5 (t1), D6 (t2 = PREDICTION), D7 (t3)                             |
+                                         |
+                       HTTP REST / WebSocket (/ws/experiment)
+                                         v
 +-----------------------------------------------------------------------------------+
-                                                      |
-                                                      v
+|                           FASTAPI BACKEND BRIDGE (Port 8000)                      |
+|   server/app.py | hardware_manager.py | experiment_runner.py                      |
 +-----------------------------------------------------------------------------------+
-|                       EXTERNAL PHYSICAL IC CIRCUIT (Breadboard)                   |
-|   Components: 2x 74HC74, 1x 74HC08, 1x 74HC04                                     |
-|   Next-State Logic:                                                               |
-|     t1' = X OR t2  |  t2' = (X AND t1) OR t3  |  t3' = X AND t2                   |
-|   Reachable States: 000 (Strongly NT), 100 (Weakly NT), 110 (Weakly T), 111 (ST)  |
-+-----------------------------------------------------------------------------------+
+         |                                                 |
+         v (Comparative Benchmark Engine)                  v (Live Experiment Runner)
++------------------------------------+    +------------------------+------------------------+
+|   COMPARISON BENCHMARK ENGINE      |    |                                                 |
+|   backend/comparison.py            |    v (Simulation Mode)                               v (Hardware Mode)
+|   - 9 Workload Generators          | +--------------------------------+               +----------------------------------+
+|   - Random / Reproducible Seeds    | |   SOFTWARE MODEL CLIENT        |               |   BRANCHLAB SERIAL CLIENT        |
+|   - 5 Evaluated Predictors         | |   hardware/software_model.py   |               |   hardware/serial_client.py      |
+|   - Dynamic Recalculation          | |   Python ThreeBitFSM Reference |               |   USB Serial (9600 baud, 8N1)    |
+|   - CSV, JSON, PNG Generation      | +--------------------------------+               +----------------------------------+
+|   - results/comparison/run_*       |                 |                                                 |
++------------------------------------+                 v                                                 v
+                                       +--------------------------------+               +----------------------------------+
+                                       |      FOUR SW PREDICTORS        |               |          ARDUINO UNO R3          |
+                                       |  - Perceptron (hist=8, th=10)  |               |  Firmware: branchlab_predictor   |
+                                       |  - Adaptive (4-bit GHR, 16 PHT)|               |  Option A LEDs: D8..D12          |
+                                       |  - Hysteresis (2-miss flip)    |               |  FSM Pins: D2..D4 out, D5..D7 in |
+                                       |  - Meta-Perceptron (Combiner)  |               +----------------------------------+
+                                       +--------------------------------+                                |
+                                                                                                         v
+                                                                                        +----------------------------------+
+                                                                                        |   EXTERNAL 74HC IC CIRCUIT       |
+                                                                                        |   ICs: 2x 74HC74, 74HC08, 74HC04 |
+                                                                                        |   States: 000, 100, 110, 111     |
+                                                                                        +----------------------------------+
 ```
 
 ---
 
-## 3. Predictor Specifications
+## 3. Predictor Algorithms & Hardware Specifications
 
-| # | Predictor | Name Token | State Variables | Prediction Rule | Training / Update Rule | Implementation |
-|---|---|---|---|---|---|---|
-| 1 | **Perceptron** | `perceptron` | 9 signed 16-bit weights, 8-bit history | Taken if score $\ge 0$ | Train if wrong or $\|score\| \le 10$; shift history | Python + Arduino |
-| 2 | **Adaptive** | `adaptive` | 4-bit GHR, 16 2-bit counters | MSB of PHT counter at index GHR | Increment/decrement counter; shift outcome into GHR | Python SW |
-| 3 | **Hysteresis** | `hysteresis` | Direction bit, 1-bit contrary counter | Current direction bit | Match resets counter; 2 consecutive misses flip direction | Python SW |
-| 4 | **Meta-Perceptron** | `meta_perceptron` | 4 weights ($w_0..w_3$), owns 3 base instances | Taken if score $\ge 0$ | Perceptron update on $[\text{bias}, p, a, h]$; update bases | Python SW |
-| 5 | **Three-Bit FSM** | `three_bit_fsm` | Bits $t_1, t_2, t_3$ (Reset: `100`) | Output bit $t_2$ | $t_1'=X \lor t_2$, $t_2'=(X \land t_1) \lor t_3$, $t_3'=X \land t_2$ | Python Model + 74HC ICs |
+### 1. Perceptron Predictor (`backend/perceptron.py`)
+- **Microarchitecture:** Global history register $x \in \{-1, +1\}^8$, 9 signed 16-bit integer weights ($w_0$ bias + 8 history weights).
+- **Prediction:** $\text{score} = w_0 + \sum_{i=0}^7 w_{i+1} x_i$. Predict **Taken (1)** if $\text{score} \ge 0$, else **Not Taken (0)**.
+- **Training:** Updates weights on misprediction or when $|\text{score}| \le \theta$ ($\theta = 10$, $\eta = 1$).
+- **Arduino Pin:** D8 (Option A LED display).
 
----
+### 2. Adaptive Two-Level Predictor (`backend/adaptive.py`)
+- **Microarchitecture:** 4-bit Global History Register (GHR) indexing into a Pattern History Table (PHT) of 16 2-bit saturating counters (00 to 11).
+- **Initial State:** $\text{GHR} = 0000$, all counters initialized to `1` (Weakly Not Taken).
+- **Prediction:** Counter MSB: Predict **Taken (1)** if counter $\ge 2$, else **Not Taken (0)**.
+- **Update:** Counter saturates up on Taken ($+1$) and down on Not Taken ($-1$). GHR shifts left with actual outcome into LSB.
+- **Arduino Pin:** D9 (Option A LED display).
 
-## 4. Software & Hardware Requirements
+### 3. Hysteresis Predictor (`backend/hysteresis.py`)
+- **Microarchitecture:** 1-bit direction state $d \in \{0, 1\}$ and 1-bit contrary miss counter $c \in \{0, 1\}$.
+- **Prediction:** Returns current direction $d$. Initial direction is Not Taken (0).
+- **Update:** Matching outcome resets $c = 0$. Contradicting outcome increments $c$. When $c = 2$ consecutive contrary outcomes occur, direction flips ($d \leftarrow 1 - d$) and $c$ resets to 0.
+- **Arduino Pin:** D10 (Option A LED display).
 
-### Software
-- **Python:** 3.10+ (tested through 3.14)
-- **Core Dependencies:** `numpy`, `matplotlib`, `pandas`, `pyserial` (see [`requirements.txt`](requirements.txt))
-- **Development/Test Dependencies:** `pytest`, `pytest-cov`, `ruff` (see [`requirements-dev.txt`](requirements-dev.txt))
-- **C++ Compiler (Optional for mock tests):** `g++` (GCC) or MinGW / Clang (firmware mock tests automatically run when `g++` is detected)
-- **Arduino Toolchain (For flashing):** Arduino IDE 1.8+ or Arduino CLI
+### 4. Meta-Perceptron Predictor (`backend/meta_perceptron.py`)
+- **Microarchitecture:** Neural combiner weighting predictions from Perceptron, Adaptive, and Hysteresis.
+- **Inputs:** $[x_0 = 1\text{ (bias)}, x_1 = P_{\text{perc}}, x_2 = P_{\text{adap}}, x_3 = P_{\text{hyst}}] \in \{-1, +1\}^4$.
+- **Weights:** $[w_0, w_1, w_2, w_3]$, initialized to $[0, 1, 1, 1]$.
+- **Prediction:** Taken (1) if $\sum w_i x_i \ge 0$. Weights updated via perceptron training on actual outcome.
+- **Arduino Pin:** D11 (Option A LED display).
 
-### Hardware (For Physical Testing Phase 6C)
-- 1 × Arduino Uno R3 (ATmega328P) with USB cable
-- 2 × 74HC74 Dual D-type positive-edge-triggered flip-flops
-- 1 × 74HC08 Quad 2-input AND gates
-- 1 × 74HC04 Hex inverters
-- 5 × LEDs (5 mm, standard)
-- 5 × 220 Ω resistors (LED current limiters)
-- 2 × 10 kΩ resistors (pull-up / pull-down)
-- 4 × 0.1 µF ceramic bypass capacitors
-- Solderless breadboard and jumper wires
-
----
-
-## 5. Installation & Setup
-
-1. **Clone the repository:**
-   ```bash
-   git clone https://github.com/your-username/branch-predictor.git
-   cd branch-predictor
-   ```
-
-2. **Create and activate a virtual environment:**
-   ```bash
-   # Windows PowerShell
-   py -m venv .venv
-   .\.venv\Scripts\Activate.ps1
-
-   # Linux / macOS
-   python3 -m venv .venv
-   source .venv/bin/activate
-   ```
-
-3. **Install dependencies:**
-   ```bash
-   pip install -r requirements-dev.txt
-   ```
+### 5. Three-Bit Saturating FSM (`backend/three_bit_fsm.py` & Physical Hardware)
+- **Discrete Logic:** 4-state saturating predictor implemented in 3 physical flip-flop bits ($t_1, t_2, t_3$) using discrete 74HC ICs.
+- **Prediction Output:** State bit $t_2$ (read by Arduino pin D6; drives LED D12).
+- **Next-State Equations:**
+  $$t_1' = X \lor t_2$$
+  $$t_2' = (X \land t_1) \lor t_3 \quad (\text{Prediction} = t_2)$$
+  $$t_3' = X \land t_2$$
+  *(where $X$ is actual outcome driven on pin D2 before clock pulse)*.
+- **Reachable States:**
+  - `000` (State 0): Strongly Not Taken ($\text{Pred} = 0$)
+  - `100` (State 4): Weakly Not Taken [RESET State] ($\text{Pred} = 0$)
+  - `110` (State 6): Weakly Taken ($\text{Pred} = 1$)
+  - `111` (State 7): Strongly Taken ($\text{Pred} = 1$)
+- **Fault Handling:** Any state other than 000, 100, 110, 111 triggers a latched hardware fault (`ERROR,HW_FAULT`).
 
 ---
 
-## 6. Simulation Instructions (No Hardware Required)
+## 4. Hardware Pin Mapping (Option A)
 
-You can run full simulations of all predictors and workloads without any Arduino attached.
+### Digital Control & Discrete IC Interface (D2–D7 — Fixed)
+| Pin | Direction | Signal | Connected IC Pin / Function |
+|---|---|---|---|
+| **D2** | Output | **X** | Actual branch outcome driven to external ICs |
+| **D3** | Output | **CLK** | FSM Clock (10 µs rising edge pulse on branch update) |
+| **D4** | Output | **RESET_N** | Active-low asynchronous reset pulse (100 µs pulse to reset ICs to 100) |
+| **D5** | Input | **t1** | State bit 1 from flip-flop 1 Q (never driven by Arduino) |
+| **D6** | Input | **t2** | State bit 2 from flip-flop 2 Q (**Prediction = t2**) |
+| **D7** | Input | **t3** | State bit 3 from flip-flop 3 Q (never driven by Arduino) |
 
-### A. Run the Interactive Workload Simulator
+### Five Predictor LEDs (D8–D12 — Option A)
+Connected via 220 Ω current-limiting resistors to ground. **LED ON = TAKEN (1), LED OFF = NOT TAKEN (0)**.
+| Pin | Predictor | Source | Telemetry Mode |
+|---|---|---|---|
+| **D8** | **Perceptron** | Python software prediction | Software driven via `LEDS` serial command |
+| **D9** | **Adaptive Two-Level** | Python software prediction | Software driven via `LEDS` serial command |
+| **D10** | **Hysteresis** | Python software prediction | Software driven via `LEDS` serial command |
+| **D11** | **Meta-Perceptron** | Python software prediction | Software driven via `LEDS` serial command |
+| **D12** | **Three-Bit FSM** | Hardware IC pin `t2` (read from D6) | **Physical hardware measurement** |
+
+---
+
+## 5. Comparative Benchmark Methodology & Determinism
+
+### Dynamic Recalibration Pipeline
+When executing a comparative benchmark via CLI or the Web Analytics dashboard:
+1. **Workload Generation:** 9 synthetic workloads are synthesized to the configured length (default 200 branches):
+   - `always_taken`: All 1s.
+   - `always_not_taken`: All 0s.
+   - `alternating`: $0, 1, 0, 1, \dots$
+   - `mostly_taken`: All 1s except final branch.
+   - `mostly_not_taken`: All 0s except final branch.
+   - `loop`: 7 Taken followed by 1 Not Taken, repeated.
+   - `random`: Fair coin outcomes ($p=0.5$) generated via isolated `random.Random(seed)`.
+   - `biased_random`: 90% Taken outcomes ($p=0.9$) generated via isolated `random.Random(seed + 1)`.
+   - `repeating_mixed`: Repeating pattern $[1, 1, 0, 1, 0, 0]$.
+2. **Fresh Predictor Evaluation:** Every predictor is constructed in its clean reset state for every workload. Predictions are read **before** updating with the actual outcome.
+3. **Accuracy Calculation:**
+   $$\text{accuracy} = \frac{\text{correct\_predictions}}{\text{total\_branches}} \times 100.0$$
+4. **Seed Control Modes:**
+   - **Random Seed Mode (Default):** Generates a fresh random integer seed per benchmark execution, producing distinct traces for `random` and `biased_random` workloads.
+   - **Reproducible Mode (Fixed Seed):** Accepts an explicit integer seed. Executing with the same seed and configuration generates identical branch traces and reproduces identical accuracy scores.
+5. **Persistence & Export:**
+   - Saved under `results/comparison/run_YYYYMMDD_HHMMSS/` (with collision counter suffix if runs occur in the same second).
+   - Generates `comparison_results.csv`, `comparison_results.json`, and optional publication-quality matplotlib charts (`overall_accuracy.png`, `workload_accuracy.png`, `misprediction_rates.png`, `workload_panels.png`).
+   - Historical runs are never overwritten.
+
+---
+
+## 6. Installation & Quick Start
+
+### Prerequisites
+- **Python:** 3.10+ (tested through 3.14 on macOS and Linux)
+- **Node.js:** 18+ and `npm`
+
+### Step 1: Clone and Set Up Python Virtual Environment
 ```bash
+git clone https://github.com/MotionShark77/BranchLab.git
+cd branch-predictor
+
+python3 -m venv .venv
+source .venv/bin/activate
+pip install --upgrade pip
+pip install -r requirements-dev.txt
+```
+
+### Step 2: Set Up Web Frontend
+```bash
+cd frontend
+npm install
+cd ..
+```
+
+### Step 3: Launch the Services
+**Terminal 1 — FastAPI Backend:**
+```bash
+./.venv/bin/uvicorn server.app:app --host 127.0.0.1 --port 8000
+```
+- API Documentation: [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)
+- Health Check: [http://127.0.0.1:8000/api/system/health](http://127.0.0.1:8000/api/system/health)
+
+**Terminal 2 — React Frontend:**
+```bash
+cd frontend
+npm run dev
+```
+Open [http://127.0.0.1:5173](http://127.0.0.1:5173) in your browser.
+
+---
+
+## 7. API Endpoints & WebSocket Protocol
+
+### REST Endpoints
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/api/system/health` | Health check and server status |
+| `GET` | `/api/system/status` | Operational status (mode, busy flag, port, telemetry notice) |
+| `GET` | `/api/hardware/ports` | Discover available USB serial devices |
+| `POST` | `/api/hardware/connect` | Connect to physical Arduino Uno (baudrate 9600) |
+| `POST` | `/api/hardware/simulate` | Initialize software simulation mode |
+| `POST` | `/api/hardware/disconnect`| Disconnect serial session |
+| `GET` | `/api/workloads/list` | List available workload profiles |
+| `POST` | `/api/workloads/preview` | Preview trace sequence, branch counts, and taken ratio |
+| `POST` | `/api/benchmark/run` | Execute comparative benchmark across all 5 predictors |
+| `GET` | `/api/benchmark/results` | List all historical benchmark runs stored on disk |
+| `GET` | `/api/benchmark/results/{run_id}` | Retrieve detailed benchmark metrics and per-branch predictions |
+| `GET` | `/api/benchmark/export/{run_id}/{fmt}` | Download CSV or JSON results file |
+
+### WebSocket Protocol (`/ws/experiment`)
+Connect to `ws://127.0.0.1:8000/ws/experiment` for bidirectional real-time experiment streaming:
+- **Client Commands:**
+  - `{"command": "START", "workload": "loop", "length": 20, "delay": 0.4, "seed": 12345}`
+  - `{"command": "PAUSE"}` / `{"command": "RESUME"}`
+  - `{"command": "STEP"}` (single-step execution while paused)
+  - `{"command": "STOP"}` / `{"command": "RESET"}`
+  - `{"command": "SET_DELAY", "delay": 0.2}`
+- **Server Events:**
+  - `EXPERIMENT_INIT`: Initial state, total branches, and telemetry notice.
+  - `BRANCH_STEP`: Live prediction values for all 5 predictors, outcome, correctness flags, FSM state before/after, and cumulative accuracy.
+  - `EXPERIMENT_COMPLETE`: Final accuracy, branch count, and error summary.
+
+---
+
+## 8. CLI Experiment & Simulation Tools
+
+Run experiments directly from the terminal without the web browser:
+
+```bash
+# 1. Five-predictor comparative benchmark with CSV/JSON/PNG export:
+python -m backend.comparison --length 200 --seed 12345 --export --plots
+
+# 2. Interactive CLI simulation:
 python main.py
-```
 
-### B. Run the Five-Predictor Comparative Benchmark
-```bash
-# Run all five predictors across all synthetic workloads
-python -m backend.comparison
+# 3. Phase 6A Terminal Runner (Simulation mode):
+python -m hardware.phase6a_runner --simulate --workload loop --length 20 --delay 0.3
 
-# Export benchmark results to CSV, JSON, and PNG charts:
-python -m backend.comparison --export --plots --output-dir results/my_benchmark_run
-```
-
-### C. Run the Phase 6A/6B Hardware-in-the-Loop Simulation with Live Dashboard
-```bash
-# Simulate Phase 6A/6B execution using the software reference models
-python -m hardware.phase6a_runner --simulate --workload loop --length 20 --delay 0
+# 4. Phase 6A Terminal Runner (Hardware mode with Arduino Uno):
+python -m hardware.phase6a_runner --port /dev/cu.usbmodem14101 --workload alternating --delay 0.5
 ```
 
 ---
 
-## 7. Physical Hardware Instructions (Phase 6C)
+## 9. Verification & Automated Testing
 
-Detailed step-by-step assembly, inspection, and measurement instructions are in [`TEAMMATE_6C_TESTING.md`](TEAMMATE_6C_TESTING.md).
-
-### Quick Start:
-1. **Wire the circuit:**
-   - Connect FSM logic ICs to Arduino pins **D2–D7** (D2=X, D3=CLK, D4=RESET_N, D5=t1, D6=t2, D7=t3).
-   - Connect 5 LEDs with 220 Ω resistors to pins **D8–D12** (D8=Perc, D9=Adap, D10=Hyst, D11=Meta, D12=FSM).
-2. **Flash the firmware:**
-   - Open `hardware/branchlab_predictor/branchlab_predictor.ino` in Arduino IDE and upload to Arduino Uno.
-   - Verify power-on LED self-test (D8 through D12 light sequentially for 120 ms).
-3. **Run the hardware experiment:**
-   ```bash
-   # Find connected serial port
-   python -m hardware.phase6a_runner --list-ports
-
-   # Run hardware experiment at human-readable speed
-   python -m hardware.phase6a_runner --port COM3 --workload alternating --length 20 --delay 0.6
-   ```
-
----
-
-## 8. Test Instructions
-
-Execute pytest across the entire automated test suite:
-
+### Backend Test Suite (Pytest)
 ```bash
-# Run all tests
-python -m pytest
-
-# Run with verbose output and timing
-python -m pytest -v
+./.venv/bin/python -m pytest
 ```
+**Results:** **396 passing tests** across 12 test modules:
+- `tests/test_api_phase1.py`: REST endpoints, port discovery, simulation lifecycle.
+- `tests/test_api_phase2.py`: Benchmark API, export routes, WebSocket streaming.
+- `tests/test_benchmark_execution.py`: Unique run ID generation, secrets-based random seed freshness, fixed-seed reproducibility, dynamic recalculation, and historical persistence.
+- `tests/test_comparison.py`: Comparative benchmark runner, Okabe-Ito plots, CSV/JSON serialization.
+- `tests/test_three_bit_fsm.py`: FSM state transitions, 4 valid states, mathematical equations.
+- `tests/test_firmware.py` & `test_firmware_fsm.py`: C++ mock harness verifying firmware against Arduino headers and IC logic.
+- `tests/test_phase6a_leds.py`: Option A LED serial commands and handshake logic.
+- `tests/test_phase4_predictors.py`: Perceptron, Adaptive, Hysteresis, and Meta-Perceptron unit tests.
 
-- When run in an environment with `g++` present, all **361 tests** execute and pass.
-- In environments without `g++`, the 109 C++ mock tests are skipped cleanly, and all **252 Python tests** pass.
+### Frontend Test Suite & Production Build
+```bash
+cd frontend
+npm test        # Runs Node native test runner (14 contract tests passing)
+npm run build   # TypeScript type check (tsc) and Vite production bundle
+```
 
 ---
 
-## 9. Repository Structure
+## 10. Known Limitations
 
-```text
-branch-predictor/
-├── backend/
-│   ├── __init__.py
-│   ├── _validation.py             # Validation helpers
-│   ├── adaptive.py                # Adaptive 2-level predictor
-│   ├── benchmark.py               # Legacy benchmarking module
-│   ├── comparison.py              # 5-predictor benchmark engine & CLI
-│   ├── hysteresis.py              # Hysteresis predictor
-│   ├── meta_perceptron.py         # Meta-perceptron hybrid combiner
-│   ├── perceptron.py              # Perceptron branch predictor
-│   ├── plots.py                   # Matplotlib chart generators
-│   ├── predictors.py              # 2-bit counter & static predictors
-│   ├── simulator.py               # Cycle & penalty simulator
-│   ├── three_bit_fsm.py           # 3-bit FSM mathematical reference model
-│   └── workloads.py               # Synthetic workload trace generators
-├── docs/
-│   └── LED_PLAN_FIVE_PREDICTORS.md# LED allocation design document
-├── hardware/
-│   ├── branchlab_predictor/
-│   │   └── branchlab_predictor.ino # Arduino Uno firmware
-│   ├── mock/
-│   │   ├── Arduino.h              # C++ mock of Arduino API
-│   │   ├── harness.cpp            # C++ harness for legacy 2-bit/perceptron
-│   │   └── harness_fsm.cpp        # C++ harness with FSM IC stand-in
-│   ├── __init__.py
-│   ├── dashboard.py               # Terminal dashboard renderer
-│   ├── hardware_experiment.py     # Hardware experiment runner & engine
-│   ├── phase6a_runner.py          # Phase 6A/6B experiment CLI
-│   ├── README.md                  # Hardware subsystem documentation
-│   ├── serial_client.py           # PySerial communication driver
-│   └── software_model.py          # Client-compatible software reference
-├── results/
-│   └── comparison/run_20261114_181637/ # Reference Phase 5 simulation run
-├── tests/
-│   ├── test_comparison.py         # Tests for benchmark engine & plots
-│   ├── test_dashboard.py          # Tests for terminal dashboard
-│   ├── test_firmware.py           # Mock tests for Arduino firmware
-│   ├── test_firmware_fsm.py       # Mock tests for physical FSM firmware
-│   ├── test_hardware_experiment.py# Tests for hardware experiment runner
-│   ├── test_phase4_predictors.py  # Tests for software predictors
-│   ├── test_phase6a_leds.py       # Mock tests for LEDS command & LEDs
-│   ├── test_serial_client.py      # Tests for serial client protocol
-│   └── test_three_bit_fsm.py      # Tests for 3-bit FSM equations
-├── .gitignore                     # Git ignore rules
-├── HANDOFF.md                     # Engineering handoff & phase log
-├── main.py                        # Entry point for workload simulator
-├── PROJECT_CONVERSATION_HANDOVER.md # Technical summary of project evolution
-├── README.md                      # Primary project documentation
-├── requirements.txt               # Core runtime dependencies
-├── requirements-dev.txt           # Developer & test dependencies
-└── TEAMMATE_6C_TESTING.md         # Phase 6C physical testing guide
-```
+1. **Physical Hardware Clock Rates:** The physical 74HC FSM circuit is clocked by the Arduino Uno over serial. It operates in the human-observable range (0.1–1.0 s per branch for LED visualization) or at serial throughput speeds (~50–100 branches/s), not at gigahertz CPU pipeline rates.
+2. **State Space:** The discrete logic FSM implements 4 saturating states represented in 3 flip-flop bits (000, 100, 110, 111). It is not an 8-state binary counter; invalid bit patterns trigger a hardware fault.
+3. **Software Simulation Distinction:** Comparative benchmarks executed via `backend/comparison.py` evaluate all 5 predictors in Python (using `ThreeBitFSM` as reference). Real breadboard physical measurements are conducted exclusively via the hardware serial client and stored in `hardware/results.json`.

@@ -1,0 +1,2 @@
+predictor,workload,total_branches,correct_predictions,incorrect_predictions,accuracy_percent,misprediction_percent,source,source_note,execution_time_ms
+perceptron,random,20,12,8,60.0,40.0,software_simulation,,
